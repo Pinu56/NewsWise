@@ -21,6 +21,7 @@ import { Logo } from '@/components/logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Skeleton } from './ui/skeleton';
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -37,13 +38,33 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
-  if (!isClient) {
+  const renderSidebarContent = () => {
+    if (!isClient) {
+        return (
+          <div className='p-2 flex flex-col gap-2'>
+            {Array.from({length: 3}).map((_, i) => (
+                <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </div>
+        )
+    }
     return (
-      <div className="flex min-h-screen">
-        <div className="w-64 bg-background p-4" />
-        <div className="flex-1">{children}</div>
-      </div>
-    );
+        <SidebarMenu>
+            {navItems.map((item) => (
+            <SidebarMenuItem key={item.label}>
+                <Link href={item.href}>
+                <SidebarMenuButton
+                    isActive={pathname === item.href}
+                    tooltip={{ children: item.label }}
+                >
+                    <item.icon />
+                    <span>{item.label}</span>
+                </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
+    )
   }
 
   return (
@@ -52,25 +73,11 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
         <SidebarHeader>
           <div className="flex items-center justify-between">
             <Logo />
-            <SidebarTrigger />
+            {isClient && <SidebarTrigger />}
           </div>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.label}>
-                <Link href={item.href}>
-                  <SidebarMenuButton
-                    isActive={pathname === item.href}
-                    tooltip={{ children: item.label }}
-                  >
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          {renderSidebarContent()}
         </SidebarContent>
         <SidebarFooter>
           <div
