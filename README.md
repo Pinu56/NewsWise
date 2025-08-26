@@ -72,3 +72,4 @@ The application will be available at `http://localhost:9002`.
 - `src/lib/`: Utility functions and type definitions.
 - `src/hooks/`: Custom React hooks used throughout the application.
 - `public/`: Static assets.
+# NewsWise
