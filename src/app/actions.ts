@@ -1,8 +1,7 @@
 'use server';
 
-import { assessArticleReliability } from '@/ai/flows/assess-article-reliability';
+import { analyzeArticle } from '@/ai/flows/analyze-article';
 import { fetchUserNewsFeed } from '@/ai/flows/fetch-user-news-feed';
-import { summarizeArticle } from '@/ai/flows/summarize-article';
 import { type Article } from '@/lib/types';
 
 interface AiAnalysisResult {
@@ -15,24 +14,22 @@ export async function getAiAnalysis(
   articleContent: string
 ): Promise<AiAnalysisResult | { error: string }> {
   try {
-    const [summaryResult, reliabilityResult] = await Promise.all([
-      summarizeArticle({ articleContent }),
-      assessArticleReliability({ articleContent }),
-    ]);
+    const result = await analyzeArticle({ articleContent });
 
-    if (!summaryResult.summary || !reliabilityResult.reliabilityScore) {
+    if (!result.summary || result.reliabilityScore === undefined) {
         throw new Error('AI analysis failed to return complete data.');
     }
 
     return {
-      summary: summaryResult.summary,
-      reliabilityScore: reliabilityResult.reliabilityScore,
-      reasoning: reliabilityResult.reasoning,
+      summary: result.summary,
+      reliabilityScore: result.reliabilityScore,
+      reasoning: result.reasoning,
     };
   } catch (error) {
     console.error('Error in AI analysis:', error);
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
     return {
-      error: 'Failed to perform AI analysis on the article. Please try again later.',
+      error: `Failed to perform AI analysis on the article. Please try again later. Details: ${errorMessage}`,
     };
   }
 }
