@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { articles } from '@/lib/mock-data';
+import { articles as mockArticles } from '@/lib/mock-data';
 import { ArticleCard } from '@/components/article-card';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { type Article } from '@/lib/types';
@@ -18,7 +18,7 @@ export default function SavedArticlesPage() {
   
   useEffect(() => {
     if (isMounted) {
-        const filtered = articles.filter(article => savedArticleIds.includes(article.id));
+        const filtered = mockArticles.filter(article => savedArticleIds.includes(article.id));
         setSavedArticles(filtered);
     }
   }, [savedArticleIds, isMounted]);
