@@ -11,22 +11,42 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search } from 'lucide-react';
+import { Search, Info } from 'lucide-react';
 import { type Article } from '@/lib/types';
 import { ArticleCard } from '@/components/article-card';
 import useLocalStorage from '@/hooks/use-local-storage';
+import { getAiPersonalizedFeed } from '@/app/actions';
+import { Skeleton } from './ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 interface NewsFeedClientProps {
   articles: Article[];
 }
 
-const topics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'Health', 'World'];
+const allTopics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'Health', 'World'];
 
-export default function NewsFeedClient({ articles }: NewsFeedClientProps) {
+export default function NewsFeedClient({ articles: initialArticles }: NewsFeedClientProps) {
+  const [articles, setArticles] = useState<Article[]>(initialArticles);
+  const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [savedArticles, setSavedArticles] = useLocalStorage<string[]>('saved-articles', []);
+  const [preferredTopics] = useLocalStorage<string[]>('preferred-topics', allTopics);
+
+  useEffect(() => {
+    async function fetchPersonalizedFeed() {
+      setIsLoading(true);
+      const result = await getAiPersonalizedFeed(preferredTopics as Article['topic'][]);
+      if (!('error' in result)) {
+        setArticles(result);
+      } else {
+        console.error(result.error)
+      }
+      setIsLoading(false);
+    }
+    fetchPersonalizedFeed();
+  }, [preferredTopics]);
 
   const filteredArticles = useMemo(() => {
     return articles
@@ -66,7 +86,7 @@ export default function NewsFeedClient({ articles }: NewsFeedClientProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Topics</SelectItem>
-              {topics.map(topic => (
+              {allTopics.map(topic => (
                 <SelectItem key={topic} value={topic}>{topic}</SelectItem>
               ))}
             </SelectContent>
@@ -79,7 +99,19 @@ export default function NewsFeedClient({ articles }: NewsFeedClientProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        {filteredArticles.length > 0 ? (
+        {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex flex-col space-y-3">
+                  <Skeleton className="h-[125px] w-full rounded-xl" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+        ) : filteredArticles.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredArticles.map((article) => (
               <ArticleCard 
@@ -92,8 +124,13 @@ export default function NewsFeedClient({ articles }: NewsFeedClientProps) {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-center">
-             <h2 className="text-2xl font-semibold font-headline">No Articles Found</h2>
-             <p className="text-muted-foreground mt-2">Try adjusting your search or filter criteria.</p>
+             <Alert className="max-w-md">
+                <Info className="h-4 w-4" />
+                <AlertTitle>No Articles Found</AlertTitle>
+                <AlertDescription>
+                  Try adjusting your search or filter criteria. You can also change your preferred topics in settings.
+                </AlertDescription>
+              </Alert>
           </div>
         )}
       </div>

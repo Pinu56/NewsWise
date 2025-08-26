@@ -1,7 +1,9 @@
 'use server';
 
 import { assessArticleReliability } from '@/ai/flows/assess-article-reliability';
+import { fetchUserNewsFeed } from '@/ai/flows/fetch-user-news-feed';
 import { summarizeArticle } from '@/ai/flows/summarize-article';
+import { type Article } from '@/lib/types';
 
 interface AiAnalysisResult {
   summary: string;
@@ -31,6 +33,21 @@ export async function getAiAnalysis(
     console.error('Error in AI analysis:', error);
     return {
       error: 'Failed to perform AI analysis on the article. Please try again later.',
+    };
+  }
+}
+
+
+export async function getAiPersonalizedFeed(
+  preferredTopics: Article['topic'][] = []
+): Promise<Article[] | { error: string }> {
+  try {
+    const result = await fetchUserNewsFeed({ preferredTopics });
+    return result.articles;
+  } catch (error) {
+    console.error('Error fetching personalized feed:', error);
+    return {
+      error: 'Failed to fetch your personalized news feed. Please try again later.',
     };
   }
 }

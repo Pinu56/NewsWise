@@ -30,7 +30,7 @@ export default function SettingsPage() {
             <CardTitle>Preferred Topics</CardTitle>
             <CardDescription>
               Select the topics you're interested in to tailor your news feed.
-              (This feature is for demonstration and does not currently filter the feed.)
+              Your personalized feed will update on the home page.
             </CardDescription>
           </CardHeader>
           <CardContent>
