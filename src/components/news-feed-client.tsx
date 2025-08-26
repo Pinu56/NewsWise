@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -31,15 +31,15 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
-  const [savedArticles, setSavedArticles] = useLocalStorage<string[]>('saved-articles', []);
-  const [preferredTopics] = useLocalStorage<string[]>('preferred-topics', allTopics);
+  const [savedArticleIds, setSavedArticleIds] = useLocalStorage<string[]>('saved-articles', []);
+  const [preferredTopics] = useLocalStorage<Article['topic'][]>('preferred-topics', allTopics);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const preferredTopicsString = preferredTopics.join(',');
+  const preferredTopicsString = useMemo(() => preferredTopics.join(','), [preferredTopics]);
 
   useEffect(() => {
     if (!isClient) return;
@@ -55,7 +55,7 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
       setIsLoading(false);
     }
     fetchPersonalizedFeed();
-  }, [preferredTopicsString, isClient]);
+  }, [preferredTopicsString, isClient, preferredTopics]);
 
   const filteredArticles = useMemo(() => {
     if (!isClient) return [];
@@ -63,13 +63,13 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
       .filter((article) => {
         const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesTopic = selectedTopic === 'all' || article.topic === selectedTopic;
-        const matchesSaved = !showSavedOnly || savedArticles.includes(article.id);
+        const matchesSaved = !showSavedOnly || savedArticleIds.includes(article.id);
         return matchesSearch && matchesTopic && matchesSaved;
       });
-  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticles, isClient]);
+  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticleIds, isClient]);
 
   const toggleSaveArticle = (articleId: string) => {
-    setSavedArticles(prev => 
+    setSavedArticleIds(prev => 
       prev.includes(articleId) 
         ? prev.filter(id => id !== articleId)
         : [...prev, articleId]
@@ -151,7 +151,7 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
               <ArticleCard 
                 key={article.id} 
                 article={article} 
-                isSaved={savedArticles.includes(article.id)}
+                isSaved={savedArticleIds.includes(article.id)}
                 onToggleSave={toggleSaveArticle}
               />
             ))}
