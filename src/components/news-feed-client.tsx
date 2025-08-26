@@ -33,35 +33,31 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [savedArticleIds, setSavedArticleIds] = useLocalStorage<string[]>('saved-articles', []);
   const [preferredTopics] = useLocalStorage<Article['topic'][]>('preferred-topics', allTopics);
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const preferredTopicsString = useMemo(() => preferredTopics.join(','), [preferredTopics]);
 
   useEffect(() => {
-    async function fetchPersonalizedFeed() {
-      if (!isClient) return;
+    const fetchPersonalizedFeed = async () => {
       setIsLoading(true);
-      const topics = preferredTopicsString.split(',').filter(Boolean) as Article['topic'][];
+      const topics = preferredTopicsString ? (preferredTopicsString.split(',') as Article['topic'][]) : [];
       const result = await getAiPersonalizedFeed(topics);
       if (!('error' in result)) {
         setArticles(result);
       } else {
-        console.error(result.error)
+        console.error(result.error);
+        setArticles([]);
       }
       setIsLoading(false);
-    }
-    fetchPersonalizedFeed();
-  }, [preferredTopicsString, isClient]);
+    };
 
+    fetchPersonalizedFeed();
+  }, [preferredTopicsString]);
+  
   const filteredArticles = useMemo(() => {
     return articles
       .filter((article) => {
         const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesTopic = selectedTopic === 'all' || article.topic === selectedTopic;
+        const matchesTopic = selectedTopic === 'all' || article.topic === selected-topic;
         const matchesSaved = !showSavedOnly || savedArticleIds.includes(article.id);
         return matchesSearch && matchesTopic && matchesSaved;
       });
@@ -74,31 +70,6 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
         : [...prev, articleId]
     );
   };
-  
-  if (!isClient) {
-    return (
-       <div className="flex-1 overflow-y-auto p-4">
-        <div className="p-4 bg-card/50">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Skeleton className="h-10 w-full col-span-1 lg:col-span-2" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex flex-col space-y-3">
-              <Skeleton className="h-[160px] w-full rounded-xl" />
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-3/4" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
 
   return (
     <>
