@@ -27,7 +27,7 @@ const allTopics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'He
 
 export default function NewsFeedClient({ articles: initialArticles }: NewsFeedClientProps) {
   const [articles, setArticles] = useState<Article[]>(initialArticles);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
