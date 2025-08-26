@@ -27,7 +27,7 @@ const allTopics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'He
 
 export default function NewsFeedClient({ articles: initialArticles }: NewsFeedClientProps) {
   const [articles, setArticles] = useState<Article[]>(initialArticles);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
@@ -58,7 +58,6 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
   }, [preferredTopicsString, isClient]);
 
   const filteredArticles = useMemo(() => {
-    if (!isClient) return [];
     return articles
       .filter((article) => {
         const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
@@ -66,7 +65,7 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
         const matchesSaved = !showSavedOnly || savedArticleIds.includes(article.id);
         return matchesSearch && matchesTopic && matchesSaved;
       });
-  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticleIds, isClient]);
+  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticleIds]);
 
   const toggleSaveArticle = (articleId: string) => {
     setSavedArticleIds(prev => 
