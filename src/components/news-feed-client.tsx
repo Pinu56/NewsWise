@@ -27,7 +27,7 @@ const allTopics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'He
 
 export default function NewsFeedClient({ articles: initialArticles }: NewsFeedClientProps) {
   const [articles, setArticles] = useState<Article[]>(initialArticles);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Start with loading true
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
@@ -40,6 +40,8 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
   }, []);
 
   useEffect(() => {
+    if (!isClient) return;
+
     async function fetchPersonalizedFeed() {
       setIsLoading(true);
       const result = await getAiPersonalizedFeed(preferredTopics as Article['topic'][]);
@@ -51,14 +53,15 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
       setIsLoading(false);
     }
     fetchPersonalizedFeed();
-  }, [preferredTopics]);
+  }, [preferredTopics, isClient]);
 
   const filteredArticles = useMemo(() => {
+    if (!isClient) return [];
     return articles
       .filter((article) => {
         const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesTopic = selectedTopic === 'all' || article.topic === selectedTopic;
-        const matchesSaved = !showSavedOnly || (isClient && savedArticles.includes(article.id));
+        const matchesSaved = !showSavedOnly || savedArticles.includes(article.id);
         return matchesSearch && matchesTopic && matchesSaved;
       });
   }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticles, isClient]);
@@ -71,6 +74,31 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
     );
   };
   
+  if (!isClient) {
+    return (
+       <div className="flex-1 overflow-y-auto p-4">
+        <div className="p-4 bg-card/50">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Skeleton className="h-10 w-full col-span-1 lg:col-span-2" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex flex-col space-y-3">
+              <Skeleton className="h-[160px] w-full rounded-xl" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="p-4 bg-card/50">
@@ -103,11 +131,11 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        {isLoading || !isClient ? (
+        {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="flex flex-col space-y-3">
-                  <Skeleton className="h-[125px] w-full rounded-xl" />
+                  <Skeleton className="h-[160px] w-full rounded-xl" />
                   <div className="space-y-2">
                     <Skeleton className="h-4 w-full" />
                     <Skeleton className="h-4 w-3/4" />
