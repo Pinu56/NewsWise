@@ -1,30 +1,29 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
 
 function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
   
-  const readValue = useCallback((): T => {
+  const [storedValue, setStoredValue] = useState<T>(() => {
     if (typeof window === 'undefined') {
       return initialValue;
     }
-
     try {
       const item = window.localStorage.getItem(key);
-      return item ? (JSON.parse(item) as T) : initialValue;
+      return item ? JSON.parse(item) : initialValue;
     } catch (error) {
       console.warn(`Error reading localStorage key “${key}”:`, error);
       return initialValue;
     }
-  }, [initialValue, key]);
-
-  const [storedValue, setStoredValue] = useState<T>(readValue);
+  });
 
   const setValue = (value: T | ((val: T) => T)) => {
     if (typeof window === 'undefined') {
       console.warn(
         `Tried setting localStorage key “${key}” even though environment is not a client`
       );
+      return;
     }
 
     try {
@@ -38,12 +37,17 @@ function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val
   };
 
   useEffect(() => {
-    setStoredValue(readValue());
-  }, [readValue]);
-
-  useEffect(() => {
-    const handleStorageChange = () => {
-      setStoredValue(readValue());
+    const handleStorageChange = (e: StorageEvent | CustomEvent) => {
+        if ((e as StorageEvent).key && (e as StorageEvent).key !== key) {
+            return;
+        }
+        try {
+            const item = window.localStorage.getItem(key);
+            setStoredValue(item ? JSON.parse(item) : initialValue);
+        } catch (error) {
+            console.warn(`Error reading localStorage key “${key}”:`, error);
+            setStoredValue(initialValue);
+        }
     };
 
     window.addEventListener("storage", handleStorageChange);
@@ -53,7 +57,7 @@ function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("local-storage", handleStorageChange);
     };
-  }, [readValue]);
+  }, [key, initialValue]);
 
 
   return [storedValue, setValue];
