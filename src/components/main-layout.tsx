@@ -25,12 +25,26 @@ import { useIsMobile } from '@/hooks/use-mobile';
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isMobile = useIsMobile();
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
   
   const navItems = [
     { href: '/', label: 'News Feed', icon: Home },
     { href: '/saved', label: 'Saved Articles', icon: Bookmark },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
+
+  if (!isClient) {
+    return (
+      <div className="flex min-h-screen">
+        <div className="w-64 bg-background p-4" />
+        <div className="flex-1">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider defaultOpen={!isMobile}>
@@ -45,7 +59,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
           <SidebarMenu>
             {navItems.map((item) => (
               <SidebarMenuItem key={item.label}>
-                <Link href={item.href} passHref>
+                <Link href={item.href}>
                   <SidebarMenuButton
                     isActive={pathname === item.href}
                     tooltip={{ children: item.label }}
