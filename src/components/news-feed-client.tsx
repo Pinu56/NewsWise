@@ -27,41 +27,47 @@ const allTopics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'He
 
 export default function NewsFeedClient({ articles: initialArticles }: NewsFeedClientProps) {
   const [articles, setArticles] = useState<Article[]>(initialArticles);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [savedArticleIds, setSavedArticleIds] = useLocalStorage<string[]>('saved-articles', []);
   const [preferredTopics] = useLocalStorage<Article['topic'][]>('preferred-topics', allTopics);
 
-  const preferredTopicsString = useMemo(() => preferredTopics.join(','), [preferredTopics]);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const fetchAndSetArticles = useCallback(async () => {
+    setIsLoading(true);
+    const result = await getAiPersonalizedFeed(preferredTopics);
+    if (!('error' in result)) {
+      setArticles(result);
+    } else {
+      console.error(result.error);
+      setArticles([]);
+    }
+    setIsLoading(false);
+  }, [preferredTopics]);
+
 
   useEffect(() => {
-    const fetchPersonalizedFeed = async () => {
-      setIsLoading(true);
-      const topics = preferredTopicsString ? (preferredTopicsString.split(',') as Article['topic'][]) : [];
-      const result = await getAiPersonalizedFeed(topics);
-      if (!('error' in result)) {
-        setArticles(result);
-      } else {
-        console.error(result.error);
-        setArticles([]);
-      }
-      setIsLoading(false);
-    };
-
-    fetchPersonalizedFeed();
-  }, [preferredTopicsString]);
+    fetchAndSetArticles();
+  }, [fetchAndSetArticles]);
   
   const filteredArticles = useMemo(() => {
+    if (!isMounted) {
+        return articles;
+    }
     return articles
       .filter((article) => {
         const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesTopic = selectedTopic === 'all' || article.topic === selected-topic;
+        const matchesTopic = selectedTopic === 'all' || article.topic === selectedTopic;
         const matchesSaved = !showSavedOnly || savedArticleIds.includes(article.id);
         return matchesSearch && matchesTopic && matchesSaved;
       });
-  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticleIds]);
+  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticleIds, isMounted]);
 
   const toggleSaveArticle = (articleId: string) => {
     setSavedArticleIds(prev => 
@@ -70,6 +76,24 @@ export default function NewsFeedClient({ articles: initialArticles }: NewsFeedCl
         : [...prev, articleId]
     );
   };
+
+  if (!isMounted) {
+    return (
+        <div className="flex-1 overflow-y-auto p-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex flex-col space-y-3">
+                  <Skeleton className="h-[160px] w-full rounded-xl" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+        </div>
+    );
+  }
 
   return (
     <>

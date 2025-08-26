@@ -5,15 +5,23 @@ import { articles } from '@/lib/mock-data';
 import { ArticleCard } from '@/components/article-card';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { type Article } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SavedArticlesPage() {
   const [savedArticleIds, setSavedArticleIds] = useLocalStorage<string[]>('saved-articles', []);
   const [savedArticles, setSavedArticles] = useState<Article[]>([]);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    const filtered = articles.filter(article => savedArticleIds.includes(article.id));
-    setSavedArticles(filtered);
-  }, [savedArticleIds]);
+    setIsMounted(true);
+  }, []);
+  
+  useEffect(() => {
+    if (isMounted) {
+        const filtered = articles.filter(article => savedArticleIds.includes(article.id));
+        setSavedArticles(filtered);
+    }
+  }, [savedArticleIds, isMounted]);
 
   const toggleSaveArticle = (articleId: string) => {
     setSavedArticleIds(prev => 
@@ -22,6 +30,30 @@ export default function SavedArticlesPage() {
         : [...prev, articleId]
     );
   };
+  
+  if (!isMounted) {
+      return (
+        <div className="flex flex-col h-full">
+            <header className="p-4 border-b">
+                <h1 className="text-3xl font-bold font-headline">Saved Articles</h1>
+                <p className="text-muted-foreground">Your collection of articles to read later.</p>
+            </header>
+            <div className="flex-1 overflow-y-auto p-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="flex flex-col space-y-3">
+                    <Skeleton className="h-[160px] w-full rounded-xl" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-3/4" />
+                    </div>
+                    </div>
+                ))}
+                </div>
+            </div>
+        </div>
+      );
+  }
 
   return (
     <div className="flex flex-col h-full">
