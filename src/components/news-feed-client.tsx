@@ -1,0 +1,102 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Search } from 'lucide-react';
+import { type Article } from '@/lib/types';
+import { ArticleCard } from '@/components/article-card';
+import useLocalStorage from '@/hooks/use-local-storage';
+
+interface NewsFeedClientProps {
+  articles: Article[];
+}
+
+const topics: Article['topic'][] = ['Technology', 'Politics', 'Business', 'Health', 'World'];
+
+export default function NewsFeedClient({ articles }: NewsFeedClientProps) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTopic, setSelectedTopic] = useState('all');
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [savedArticles, setSavedArticles] = useLocalStorage<string[]>('saved-articles', []);
+
+  const filteredArticles = useMemo(() => {
+    return articles
+      .map(article => ({ ...article, saved: savedArticles.includes(article.id) }))
+      .filter((article) => {
+        const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesTopic = selectedTopic === 'all' || article.topic === selectedTopic;
+        const matchesSaved = !showSavedOnly || article.saved;
+        return matchesSearch && matchesTopic && matchesSaved;
+      });
+  }, [searchTerm, selectedTopic, articles, showSavedOnly, savedArticles]);
+
+  const toggleSaveArticle = (articleId: string) => {
+    setSavedArticles(prev => 
+      prev.includes(articleId) 
+        ? prev.filter(id => id !== articleId)
+        : [...prev, articleId]
+    );
+  };
+  
+  return (
+    <>
+      <div className="p-4 bg-card/50">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="relative col-span-1 lg:col-span-2">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search articles..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Select value={selectedTopic} onValueChange={setSelectedTopic}>
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by topic" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Topics</SelectItem>
+              {topics.map(topic => (
+                <SelectItem key={topic} value={topic}>{topic}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="flex items-center space-x-2 justify-center bg-background p-2 rounded-md border">
+            <Switch id="saved-filter" checked={showSavedOnly} onCheckedChange={setShowSavedOnly} />
+            <Label htmlFor="saved-filter">Show Saved Only</Label>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4">
+        {filteredArticles.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredArticles.map((article) => (
+              <ArticleCard 
+                key={article.id} 
+                article={article} 
+                isSaved={savedArticles.includes(article.id)}
+                onToggleSave={toggleSaveArticle}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full text-center">
+             <h2 className="text-2xl font-semibold font-headline">No Articles Found</h2>
+             <p className="text-muted-foreground mt-2">Try adjusting your search or filter criteria.</p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
